@@ -104,8 +104,9 @@ section { padding: 32px 0 24px; scroll-margin-top: 24px; }
 .story li::before { counter-increment: s; content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 1px; font: 500 12px var(--mono); color: var(--accent); }
 .story b { color: var(--text); font-weight: 600; }
 .links { display: flex; flex-direction: column; gap: 6px; }
-.links a { font: 500 13px var(--mono); text-decoration: none; color: var(--accent); }
-.links a:hover { text-decoration: underline; }
+.links a { font: 500 13px var(--mono); color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); transition: text-decoration-color .2s; }
+.links a:hover { text-decoration-color: var(--accent); }
 .note { font-size: 13.5px; color: var(--muted); border-left: 2px solid var(--accent); padding: 4px 0 4px 12px; margin: 14px 0; }
 .small { font-size: 13px; color: var(--muted); display: block; }
 
@@ -145,6 +146,8 @@ section { padding: 32px 0 24px; scroll-margin-top: 24px; }
 .tl p { margin: 2px 0 0; font-size: 14px; color: #b5bdc9; }
 h3.sub { font: 600 13px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 4px; }
 footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+footer a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+footer a:hover { color: var(--text); }
 
 dialog.lb { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; }
 dialog.lb::backdrop { background: rgba(5,7,10,.88); backdrop-filter: blur(6px); }
@@ -215,7 +218,7 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
 </div>
 
 <section id="robotics">
-  <div class="sec-head"><i>01</i><h2>로보틱스</h2><p>직접 제작하거나 통합한 하드웨어와 그 측정 결과.</p></div>
+  <div class="sec-head"><i>01</i><h2>로보틱스</h2><p>직접 제작·통합한 하드웨어와 측정 결과.</p></div>
 
   <article class="project">
     <div class="media">
@@ -236,7 +239,7 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
           시연 데이터는 텔레오퍼레이션으로 직접 수집했고, 학습은 노트북 GPU에서 진행했습니다.
           사전에 정한 평가 절차에 따라 실제 로봇팔에서 20회 평가했습니다.</p>
         <ol class="story">
-          <li><b>학습 설정 비교 실험.</b> 학습률, 배치 크기, 스텝 수를 하나씩 바꿔 비교했습니다. 동일한 3.48 에폭에서 최종 loss는 lr 1e-5가 0.187, 1e-4가 0.089였으므로 1e-4로 복귀했습니다.
+          <li><b>학습률, 배치 크기, 스텝 수를 하나씩 바꿔 가며 병목을 찾았습니다.</b> 동일한 3.48 에폭에서 최종 loss는 lr 1e-5가 0.187, 1e-4가 0.089였으므로 1e-4로 되돌렸습니다.
             20k 스텝 run 두 개는 전체의 71–72% 지점에서 loss가 정체되었으나, 60k run은 해당 지점 이후에도 0.022까지 감소했습니다. 병목은 하이퍼파라미터가 아니라 학습량(에폭)이었습니다.
             <table class="tbl">
               <thead><tr><th>Run</th><th class="num">최대 LR</th><th class="num">에폭</th><th class="num">Loss</th><th class="num">성공</th></tr></thead>
@@ -248,16 +251,16 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
               </tbody>
             </table>
             <span class="small">배치 · 스텝. cosine decay, warmup 1,000 스텝(b8은 666). Loss는 train loss의 마지막 1,000 스텝 평균. *다른 데이터셋 사용(55,129 프레임). 나머지는 79 에피소드 데이터셋.</span></li>
-          <li><b>실패 원인 분석.</b> 실패 18건 중 11건이 그리퍼 위치 오류였습니다. 파지에 실패했거나 집게가 물체 위에 얹힌 경우입니다.</li>
-          <li><b>인지 지연.</b> 파지에 실패한 뒤에도 빈 그리퍼를 접시까지 옮기는 현상이 있었습니다. 50스텝 청크 하나를 생성하는 데 약 1.9초가 걸리며, 그동안 팔은 정지합니다. 이후 약 1.9초 동안은 장면을 다시 관측하지 않고 청크를 그대로 재생합니다. 즉 약 3.8초에 한 번만 장면을 관측하므로 제어 루프가 26 Hz가 아닌 13 Hz로 동작했고, 파지 실패는 다음 관측 시점에야 반영됩니다.</li>
-          <li><b>샘플링 노이즈 검증.</b> 판단 시점마다 정책을 오프라인으로 32회씩 재샘플링했습니다. 첫 판단을 제외하면 샘플이 좁은 범위에 집중되어, 실패가 샘플링의 우연에 의한 것이 아님을 확인했습니다.</li>
+          <li><b>실패 사례를 분류해 그리퍼 위치 오류를 주된 원인으로 확인했습니다.</b> 실패 18건 중 11건이 이에 해당하며, 파지에 실패했거나 집게가 물체 위에 얹힌 경우입니다.</li>
+          <li><b>파지 실패가 늦게 반영되는 원인을 추론 지연에서 찾았습니다.</b> 파지에 실패한 뒤에도 빈 그리퍼를 접시까지 옮기는 현상이 있었습니다. 50스텝 청크 하나를 생성하는 데 약 1.9초가 걸리며, 그동안 팔은 정지합니다. 이후 약 1.9초 동안은 장면을 다시 관측하지 않고 청크를 그대로 재생합니다. 즉 약 3.8초에 한 번만 장면을 관측하므로 제어 루프가 26 Hz가 아닌 13 Hz로 동작했고, 파지 실패는 다음 관측 시점에야 반영됩니다.</li>
+          <li><b>실패가 샘플링의 우연이 아님을 오프라인 재샘플링으로 검증했습니다.</b> 판단 시점마다 정책을 32회씩 재샘플링한 결과, 첫 판단을 제외하면 샘플이 좁은 범위에 집중되었습니다.</li>
         </ol>
       </div>
       <div class="pside">
         <div class="fact"><b>60k</b><span>학습 스텝(약 21 에폭). 초기 학습은 에폭 부족</span></div>
         <div class="fact"><b>79</b><span>텔레오퍼레이션 에피소드, 57,519 프레임</span></div>
         <ul class="chips"><li>LeRobot</li><li>SmolVLA</li><li>PyTorch</li><li>RTX 3080 Laptop</li><li>720p 카메라 2대</li></ul>
-        <div class="links"><a href="https://github.com/asd417/arm_ws" target="_blank" rel="noopener">github / arm_ws →</a></div>
+        <div class="links"><a href="https://github.com/asd417/arm_ws" target="_blank" rel="noopener">GitHub 저장소 arm_ws →</a></div>
       </div>
     </div>
   </article>
@@ -284,11 +287,11 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
           두 팀원이 전장과 조립을 맡았습니다. 배선 공간과 부품 배치는 팀원들과 협의하며 설계에 반영했고,
           이미 보유한 MG996R 서보에 맞춰 설계해 모터 구입 비용 없이 진행했습니다.</p>
         <ol class="story">
-          <li><b>V1 다리</b>: Servobot 방식에 다리 수납용 관절을 추가한 구조. 모터까지 다리와 함께 외부로 전개되어야 해서 부피가 과도했습니다.</li>
-          <li><b>V2 다리</b>: 외피 패널을 <em>그대로</em> 다리로 사용하고, 서보 하나로 패널을 외부로 전개합니다. 다리당 서보를 3개에서 2개로 줄여 섀시 내부 공간, 전력, 무게에 여유를 확보했습니다.</li>
-          <li><b>공차 시험</b>: 관절부만 따로 약 5회 출력해 공차를 맞춘 뒤, 확정한 값을 모든 관절에 적용했습니다.</li>
-          <li><b>보행 중 파손</b>: 보행 중에 베어링을 받치던 출력 로드가 파손되었습니다. 금속 볼트와 스페이서로 교체했으나 이번에는 베어링이 이탈했습니다.</li>
-          <li><b>교훈</b>: 출력 로드로는 베어링 하중을 견딜 수 없습니다. 베어링은 고정형 하우징에 안착시키고, 몸체 전체를 출력하기 전에 다리 하나로 보행 하중 시험을 먼저 해야 합니다.</li>
+          <li><b>V1 다리는 Servobot 방식에 수납용 관절을 추가해 설계했습니다.</b> 그러나 모터까지 다리와 함께 외부로 전개되어야 해서 부피가 과도했습니다.</li>
+          <li><b>V2에서는 외피 패널을 그대로 다리로 사용하도록 구조를 변경했습니다.</b> 서보 하나로 패널을 외부로 전개하며, 다리당 서보를 3개에서 2개로 줄여 섀시 내부 공간, 전력, 무게에 여유를 확보했습니다.</li>
+          <li><b>관절부만 따로 출력해 공차를 먼저 확정했습니다.</b> 약 5회의 시험 출력으로 정한 값을 모든 관절에 적용했습니다.</li>
+          <li><b>보행 시험 중 파손이 발생해 부품을 교체했습니다.</b> 베어링을 받치던 출력 로드가 파손되어 금속 볼트와 스페이서로 교체했으나, 이번에는 베어링이 이탈했습니다.</li>
+          <li><b>파손 원인을 분석해 다음 설계의 과제를 정리했습니다.</b> 출력 로드로는 베어링 하중을 견딜 수 없으므로 베어링은 고정형 하우징에 안착시켜야 하며, 몸체 전체를 출력하기 전에 다리 하나로 보행 하중 시험을 먼저 수행해야 합니다.</li>
         </ol>
       </div>
       <div class="pside">
@@ -311,17 +314,17 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
           수정 없이 동작하는 크로스플랫폼 C++ 라이브러리를 직접 설계해 보고자 프로토콜 문서를 바탕으로 패킷 구성, 체크섬,
           레지스터 맵, 단위 변환까지 구현했습니다.</p>
         <ol class="story">
-          <li><b>플랫폼 독립성</b>: g++와 Arduino 툴체인 모두에서 컴파일되는 순수 C++11 코어. 플랫폼별 입출력은 단일 백엔드로 분리했습니다.</li>
-          <li><b>하드웨어 없는 테스트</b>: 가상 버스로 패킷 송신의 정확성을 검증합니다.</li>
-          <li><b>실물 검증</b>: 실제 서보에서 ping, 위치 읽기·쓰기가 동작합니다. Uno 데모에서는 16×2 LCD 메뉴, 버튼, 가변저항으로 서보를 제어합니다.</li>
-          <li><b>추후 작업</b>: 오류 처리, 다중 서보 읽기 속도 측정, Uno 단독 구동 조이스틱 IK.</li>
+          <li><b>플랫폼에 의존하지 않도록 코어와 입출력을 분리했습니다.</b> 코어는 g++와 Arduino 툴체인 모두에서 컴파일되는 순수 C++11로 작성하고, 플랫폼별 입출력은 단일 백엔드로 분리했습니다.</li>
+          <li><b>하드웨어 없이도 시험할 수 있도록 가상 버스를 두었습니다.</b> 가상 버스로 패킷 송신의 정확성을 검증합니다.</li>
+          <li><b>실제 서보에서 동작을 검증했습니다.</b> ping, 위치 읽기·쓰기가 동작하며, Uno 데모에서는 16×2 LCD 메뉴, 버튼, 가변저항으로 서보를 제어합니다.</li>
+          <li><b>오류 처리와 성능 측정을 다음 과제로 두었습니다.</b> 오류 처리, 다중 서보 읽기 속도 측정, Uno 단독으로 구동하는 조이스틱 IK를 진행할 예정입니다.</li>
         </ol>
       </div>
       <div class="pside">
         <ul class="chips"><li>C++11</li><li>UART 반이중</li><li>Arduino</li><li>Win32 serial</li></ul>
         <div class="links">
-          <a href="https://github.com/asd417/sts3215_control" target="_blank" rel="noopener">github / sts3215_control →</a>
-          <a href="https://github.com/asd417/arduino_sts3215_controller" target="_blank" rel="noopener">github / arduino controller →</a>
+          <a href="https://github.com/asd417/sts3215_control" target="_blank" rel="noopener">GitHub 저장소 sts3215_control →</a>
+          <a href="https://github.com/asd417/arduino_sts3215_controller" target="_blank" rel="noopener">GitHub 저장소 arduino_sts3215_controller →</a>
         </div>
       </div>
     </div>
@@ -342,8 +345,8 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
       <div class="pside">
         <ul class="chips"><li>ROS 2</li><li>ros2_control</li><li>MuJoCo</li><li>Gazebo</li><li>URDF</li></ul>
         <div class="links">
-          <a href="https://github.com/asd417/so_arm101_ros2" target="_blank" rel="noopener">github / so_arm101_ros2 →</a>
-          <a href="https://github.com/asd417/lerobot-ros" target="_blank" rel="noopener">github / lerobot-ros →</a>
+          <a href="https://github.com/asd417/so_arm101_ros2" target="_blank" rel="noopener">GitHub 저장소 so_arm101_ros2 →</a>
+          <a href="https://github.com/asd417/lerobot-ros" target="_blank" rel="noopener">GitHub 저장소 lerobot-ros →</a>
         </div>
       </div>
     </div>
@@ -371,9 +374,9 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
       <div class="pside">
         <ul class="chips"><li>NEAT</li><li>Punctuated Anytime Learning</li><li>StarCraft: Brood War</li></ul>
         <div class="links">
-          <a href="https://doi.org/10.1109/CoG64752.2025.11114200" target="_blank" rel="noopener">doi →</a>
-          <a href="https://www.semanticscholar.org/paper/a7c8daf07b575a076f34044bb4901a486345cd09" target="_blank" rel="noopener">semantic scholar →</a>
-          <a href="https://arxiv.org/abs/2506.10384" target="_blank" rel="noopener">arXiv →</a>
+          <a href="https://doi.org/10.1109/CoG64752.2025.11114200" target="_blank" rel="noopener">논문 DOI 10.1109/CoG64752.2025.11114200 →</a>
+          <a href="https://www.semanticscholar.org/paper/a7c8daf07b575a076f34044bb4901a486345cd09" target="_blank" rel="noopener">Semantic Scholar 논문 페이지 →</a>
+          <a href="https://arxiv.org/abs/2506.10384" target="_blank" rel="noopener">arXiv 2506.10384 →</a>
         </div>
       </div>
     </div>
@@ -389,9 +392,9 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
         <div class="kicker"><span class="when">2025 여름</span><span>SSRI 연구비</span><span>MuJoCo</span></div>
         <h3>초파리 비행 제어기의 신경진화</h3>
         <p>MuJoCo로 구현된 해부학적으로 정밀한 <i>Drosophila</i> 모델(Vaxenburg et al., <i>Nature</i> 2025)을 대상으로 한 비행 제어 연구입니다.
-          초소형 로봇의 제한된 연산 자원에서도 동작할 수 있는 작은 제어기를 목표로 했기 때문에 강화학습 대신 NEAT를 택했습니다.
+          초소형 로봇의 제한된 연산 자원에서도 동작할 수 있는 작은 제어기를 목표로 했기 때문에 강화학습 대신 NEAT를 선택했습니다.
           강화학습은 보통 큰 신경망 구조를 미리 정해 두고 학습하지만, NEAT는 은닉 노드 없이 입력과 출력만 연결된 상태에서 시작해,
-          적합도를 높이는 변이가 있을 때만 노드와 연결을 추가합니다. 그래서 네트워크가 과제에 필요한 만큼만 커집니다.
+          적합도를 높이는 변이가 있을 때만 노드와 연결을 추가합니다. 따라서 네트워크가 과제에 필요한 만큼만 커집니다.
           NEAT 기반 방법 네 가지를 비교했으며, 학습은 다중 파이썬 프로세스로 병렬 실행했습니다.</p>
         <table class="tbl">
           <thead><tr><th>방법</th><th>600세대 최고 적합도</th><th></th></tr></thead>
@@ -440,7 +443,7 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
         <p>xPilot 행동 복제 에이전트의 관측 입력을 이산 푸리에 변환으로 압축하고, 압축 및 학습 파라미터에 따른 정확도를 비교했습니다.</p>
         <div class="links">
           <a href="fourierpilots.html">프로젝트 페이지(영문) →</a>
-          <a href="https://github.com/asd417/FourierPilots" target="_blank" rel="noopener">github / FourierPilots →</a>
+          <a href="https://github.com/asd417/FourierPilots" target="_blank" rel="noopener">GitHub 저장소 FourierPilots →</a>
         </div>
       </div>
     </div>
@@ -456,23 +459,23 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
     </div>
     <div class="pbody">
       <div>
-        <div class="kicker"><span class="when">2023.11 → 지금</span><span>C++ · Vulkan</span></div>
+        <div class="kicker"><span class="when">2023.11 – 현재</span><span>C++ · Vulkan</span></div>
         <h3>BagelEngine: 직접 개발한 Vulkan 엔진</h3>
         <p>2023년 11월부터 개발 중인 3D 엔진입니다. 배치 렌더링과 ECS에서 출발해 PBR, 물리, 절차적 월드 생성까지 구현했습니다.
           단계별 개발 일지를 GitHub 위키에 기록하고 있으며, 현재 30편입니다.</p>
         <ol class="story">
-          <li><b>렌더러</b>: 바인드리스 디스크립터, 인다이렉트·인스턴스 드로우, 세컨더리 커맨드 버퍼, 노멀 맵을 쓰는 PBR, 캐스케이드 섀도, 블룸, SMAA.</li>
-          <li><b>데이터 지향 코어</b>: EnTT 컴포넌트를 연속 메모리에 배치해 캐시 친화적으로 순회합니다. 물리는 Jolt.</li>
-          <li><b>콘텐츠</b>: 스켈레탈 애니메이션을 지원하는 glTF 로더, YAML 씬 파일, 노이즈 레이어 합성 방식의 절차적 행성 생성기.</li>
-          <li><b>툴링</b>: 엔진 내장 콘솔과 MCP 서버 연동 원격 콘솔. 에이전트가 엔진을 조작하고 스크린샷을 촬영할 수 있으며, 이 페이지의 엔진 스크린샷도 이 방식으로 촬영했습니다.</li>
+          <li><b>렌더러의 주요 기능을 직접 구현했습니다.</b> 바인드리스 디스크립터, 인다이렉트·인스턴스 드로우, 세컨더리 커맨드 버퍼, 노멀 맵을 사용하는 PBR, 캐스케이드 섀도, 블룸, SMAA를 지원합니다.</li>
+          <li><b>캐시 효율을 고려해 데이터 지향 구조로 설계했습니다.</b> EnTT 컴포넌트를 연속 메모리에 배치해 순회하며, 물리 엔진으로는 Jolt를 사용합니다.</li>
+          <li><b>모델, 씬, 지형 데이터를 다루는 기능을 구현했습니다.</b> 스켈레탈 애니메이션을 지원하는 glTF 로더, YAML 씬 파일, 노이즈 레이어 합성 방식의 절차적 행성 생성기를 갖추었습니다.</li>
+          <li><b>에이전트가 엔진을 조작할 수 있도록 원격 콘솔을 연동했습니다.</b> 엔진 내장 콘솔을 MCP 서버와 연동해 에이전트가 엔진을 조작하고 스크린샷을 촬영할 수 있으며, 이 페이지의 엔진 스크린샷도 이 방식으로 촬영했습니다.</li>
         </ol>
       </div>
       <div class="pside">
         <ul class="chips"><li>C++</li><li>Vulkan</li><li>EnTT</li><li>Jolt</li><li>ImGui</li><li>GLSL</li></ul>
         <div class="links">
-          <a href="https://github.com/asd417/BagelEngine" target="_blank" rel="noopener">github / BagelEngine →</a>
-          <a href="https://github.com/asd417/BagelEngine/wiki" target="_blank" rel="noopener">개발 일지 →</a>
-          <a href="https://github.com/asd417/FlatBread" target="_blank" rel="noopener">FlatBread (2D, 의존성 최소) →</a>
+          <a href="https://github.com/asd417/BagelEngine" target="_blank" rel="noopener">GitHub 저장소 BagelEngine →</a>
+          <a href="https://github.com/asd417/BagelEngine/wiki" target="_blank" rel="noopener">개발 일지(GitHub 위키) →</a>
+          <a href="https://github.com/asd417/FlatBread" target="_blank" rel="noopener">GitHub 저장소 FlatBread(2D, 의존성 최소화) →</a>
         </div>
       </div>
     </div>
@@ -525,7 +528,7 @@ body { font-family: "Inter", "Noto Sans KR", system-ui, sans-serif; word-break: 
     </div>
   </div>
 </section>
-<footer>© 2026 이영훈 · loctitematt417@gmail.com · github.com/asd417</footer>
+<footer>© 2026 이영훈 · 이메일 <a href="mailto:loctitematt417@gmail.com">loctitematt417@gmail.com</a> · GitHub <a href="https://github.com/asd417" target="_blank" rel="noopener">github.com/asd417</a></footer>
 </main>
 
 <dialog class="lb" id="lb">
